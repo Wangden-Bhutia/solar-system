@@ -614,7 +614,9 @@ const pointers = new Map();
 let multiTouch = false,
   lastTapAt = -1e9,
   lastPointerUpAt = -1e9;
-const onScene = t => t === canvas || (t?.closest ? !t.closest(UI) : true);
+// Only the scene itself counts: the canvas, or a name label over it (#stage). A tap on a panel laid over the scene
+// (Explore, Coming up, the HUD) must not select the world behind it.
+const onScene = t => t === canvas || (!!t?.closest?.('#stage') && !t.closest(UI));
 function handleTap(x, y, type, picked) {
   lastTapAt = performance.now();
   if (hooks.renderOverride) {

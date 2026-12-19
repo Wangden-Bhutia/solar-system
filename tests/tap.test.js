@@ -170,3 +170,15 @@ test('experiments: slider and month/phase buttons come first, right under the ti
   assert.match(css, /\.experiment-mode #view-caption\{order:2\}/);
   assert.match(css, /\.experiment-mode #sheet\[data-state=half\]\{max-height:60dvh\}/);
 });
+test('a tap on a panel laid over the scene (not a button) does not select the world behind it', async () => {
+  const a = await ready();
+  const [x, y] = a.screenOf('Earth');
+  const panel = a.document.createElement('section');
+  panel.className = 'explore comingup';
+  panel.innerHTML = '<p class="cu-txt">A strong but short shower</p>';
+  a.document.body.appendChild(panel);
+  a.tapAt(x, y, { type: 'touch', target: panel.firstChild });
+  assert.equal(a.sheet, 'closed', 'text on a panel is not the scene');
+  a.tapAt(x, y, { type: 'touch' });
+  assert.equal(a.sheet, 'peek', 'the same spot on the canvas still selects');
+});
