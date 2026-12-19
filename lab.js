@@ -1197,6 +1197,8 @@ hooks.beforeFrame = dt => {
   zlog?.frame(dt, currentZ(), bridge, levelOf(state.value.view));
 };
 // dz: a change of Z from a gesture (zoom.js gains). Zooming out of a selected world lets go of it.
+let inAcc = 0;
+const STEER_AFTER = 0.08; // ln-units of zoom-in (a pinch spreading about 5 %, one wheel notch) before the view heads for Earth
 function zoomInput(dz, kind, now) {
   if (animating || !dz) return false;
   if (!bridge) {
@@ -1212,7 +1214,10 @@ function zoomInput(dz, kind, now) {
       }
     }
     // Zooming in on the Solar System with nothing chosen heads for the Earth (and on to the journey inward), not the Sun.
-    if (levelOf(state.value.view) === 'solar' && dz < 0 && !solarFocused?.() && state.value.view === 'explore') {
+    // Only a deliberate zoom-in counts: the fingers of a pinch out jitter a little inwards, and that must not slide the
+    // centre of view off the Sun (which then holds the zoom at the edge of the Solar System and pulls it back in).
+    inAcc = dz < 0 ? inAcc + dz : 0;
+    if (levelOf(state.value.view) === 'solar' && inAcc < -STEER_AFTER && !solarFocused?.() && state.value.view === 'explore') {
       const e = bodies.find(b => b.data.name === 'Earth');
       if (e) focus(e, { silent: true, steer: true, dur: 1.3 });
     }

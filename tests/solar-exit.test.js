@@ -87,3 +87,38 @@ test('wheel out from an off-centre Solar view (centre panned away from the Sun) 
   assert.equal(a.lab.state.value.view, 'stars', 'reached the Stars');
   assert.equal(a.errors.length, 0);
 });
+test('a pinch out whose fingers jitter inwards a little does not steer the view off the Sun or drop the zoom back', async () => {
+  const a = await ready();
+  const c = a.canvas,
+    P = (t, id, x, y) => a.pe(t, x, y, { id, type: 'touch' });
+  const t0 = a.app.controls.target.clone();
+  let l = 76,
+    r = 336,
+    prev = null,
+    worst = 0;
+  c.dispatchEvent(P('pointerdown', 1, l, 430));
+  c.dispatchEvent(P('pointerdown', 2, r, 430));
+  a.step(1);
+  // Mostly closing (7.5 px a move) but every third move the fingers drift 4 px apart again, as real ones do.
+  for (let s = 0; s < 18; s++) {
+    const d = s % 3 === 2 ? -4 : 9;
+    l += d;
+    r -= d;
+    c.dispatchEvent(P('pointermove', 1, l, 430));
+    c.dispatchEvent(P('pointermove', 2, r, 430));
+    a.step(1);
+    if (prev !== null) worst = Math.min(worst, a.lab.Z - prev);
+    prev = prev === null ? a.lab.Z : Math.max(prev, a.lab.Z);
+  }
+  c.dispatchEvent(P('pointerup', 2, r, 430));
+  c.dispatchEvent(P('pointerup', 1, l, 430));
+  for (let i = 0; i < 40; i++) {
+    a.step(1);
+    if (prev !== null) worst = Math.min(worst, a.lab.Z - prev);
+    prev = prev === null ? a.lab.Z : Math.max(prev, a.lab.Z);
+  }
+  assert.ok(a.app.controls.target.distanceTo(t0) < 1e-9, `centre moved by ${a.app.controls.target.distanceTo(t0)}`);
+  // The fingers' own 4 px drifts apart legitimately zoom in a little (about 0.17); a snap back to the home view is ~7.
+  assert.ok(worst > -0.3, `zoom fell back by ${(-worst).toFixed(3)} after a jittering pinch`);
+  assert.equal(a.errors.length, 0);
+});
