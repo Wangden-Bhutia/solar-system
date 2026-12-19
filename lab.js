@@ -2101,9 +2101,10 @@ function paintJourney() {
   $('fact').textContent = st.text;
   // the honest note about the picture goes to the foot of the card, below the controls
   $('view-caption').textContent = '';
-  $('journey-note').textContent = st.world
-    ? `${st.world} · where it really is on ${dateWord(solarDate())} · ${real() ? 'true sizes and distances' : 'distances squeezed to fit'}`
-    : `The Solar System on ${dateWord(solarDate())} · ${real() ? 'true sizes and distances' : 'distances squeezed to fit'}`;
+  $('journey-note').textContent =
+    st.world && st.world !== 'Sun'
+      ? `${st.world} · ${DWARF_OR_SMALL.has(st.world) ? 'placed for illustration' : `where it really is on ${dateWord(solarDate())}`} · ${real() ? 'true sizes and distances' : 'distances squeezed to fit'}`
+      : `The Solar System on ${dateWord(solarDate())} · ${real() ? 'true sizes and distances' : 'distances squeezed to fit'}`;
   bindPredict($('journey-predict'), st.predict, paintJourney);
   const lab = st.lab || st.compare;
   $('journey-lab').parentElement.hidden = !lab;
